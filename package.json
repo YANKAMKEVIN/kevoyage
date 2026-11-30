@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "npm run types && npm run unit && npm run smoke && npm run partie && npm run robustesse && npm run charge",
+    "test": "npm run types && npm run unit && npm run smoke && npm run partie && npm run acces && npm run robustesse && npm run charge",
     "types": "tsc -p .",
     "unit": "node --test \"tests/unit/*.test.mjs\"",
     "smoke": "node tests/smoke.mjs",
     "partie": "node tests/partie.mjs",
+    "acces": "node tests/acces.mjs",
     "robustesse": "node tests/robustesse.mjs",
     "charge": "node tests/charge.mjs"
   },

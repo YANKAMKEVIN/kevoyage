@@ -14,6 +14,7 @@ Déposez les photos d'un voyage : Kevoyage lit la date et le lieu de chaque phot
 - **Partage** : « Télécharger le carnet » crée un seul fichier HTML contenant la carte et les photos. Il s'ouvre dans n'importe quel navigateur, sans installation.
 - **Démo incluse** : un voyage de 11 jours au Japon (Paris, Tokyo, Hakone, Kyoto, Nara, Osaka, Miyajima, Hiroshima) avec 19 photos peintes avec Codex (dossier `art/`, prompts dans `tools/art/prompts.json`). Si elles manquent, des photos dessinées prennent le relais.
 - **Voyage gardé** : votre voyage (photos réduites, noms, titre) est retrouvé à la prochaine visite. Pour en commencer un autre : « Voir la démo » puis « Ajouter mes photos ».
+- **Clavier et doigt** : Espace lance ou arrête la lecture, les flèches passent à l'étape précédente ou suivante, Tab atteint chaque commande (« Ajouter mes photos » compris) ; au doigt, toucher une étape (son nom compris) la montre, et la barre de position se saisit sur 44 px de haut.
 - **Mode clair et sombre**, ordinateur et téléphone.
 
 ## Vie privée
@@ -66,6 +67,7 @@ npm run types    # typage
 npm run unit     # EXIF, étapes, photos sans lieu, fuseaux et heure d'été, trajets, résumé, IndexedDB, carnet, fichiers de Pages
 npm run smoke    # fumée sur ordinateur, iPhone SE et Pixel 7
 npm run partie   # parcours complet : démo, import de vraies photos, rechargement, carnet hors ligne, iPhone SE
+npm run acces    # clavier (tabulation, focus visible, Espace, flèches), lecteurs d'écran, double téléchargement, imports de suite, au doigt sur iPhone SE
 npm run robustesse # vitesse, onglet caché, dates EXIF bizarres, navigation privée, stockage plein, base de la 1.2, 300 photos, carnet sur Pixel 7
 npm run charge   # charge : 3000 photos (import, mémoire, sauvegarde, renommage, rechargement), seuils larges
 npm test         # tout
