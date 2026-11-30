@@ -1,7 +1,7 @@
 // @ts-check
 /** Carte polaroïd, bandeau du trajet, panneau des étapes et résumé. */
 import { $, VIEWER } from './dom.js';
-import { fmtDay, fmtHour, fmtShort, nf } from './fmt.js';
+import { datesLine, fmtDay, fmtHour, fmtShort, nf, statsCells } from './fmt.js';
 import { etat } from './state.js';
 import { draw } from './map.js';
 import { keepSoon } from './keep.js';
@@ -55,8 +55,8 @@ export function panel() {
   fitTitle();
   const sm = summary();
   const d0 = etat.stops[0], d1 = etat.stops[etat.stops.length - 1];
-  $('dates').textContent = d0 ? 'Du ' + fmtDay.format(d0.w0) + ' au ' + fmtDay.format(d1.w1) + ' ' + new Date(d1.w1).getUTCFullYear() : '';
-  const stats = [[sm.days, sm.days > 1 ? 'jours' : 'jour'], [sm.km, 'km parcourus'], [etat.stops.length, 'étapes'], [etat.photos.length, 'photos'], [sm.isos.length || 1, sm.isos.length > 1 ? 'pays' : 'pays']];
+  $('dates').textContent = d0 ? datesLine(d0.w0, d1.w1) : '';
+  const stats = statsCells(sm, etat.stops.length, etat.photos.length);
   $('stats').innerHTML = stats.map(s => '<div><b></b><span></span></div>').join('');
   [...$('stats').children].forEach((el, i) => { el.firstChild.textContent = stats[i][0]; el.lastChild.textContent = stats[i][1]; });
   const ol = $('stops'); ol.textContent = '';
