@@ -10,9 +10,10 @@ Déposez les photos d'un voyage : Kevoyage lit la date et le lieu de chaque phot
 - **Étapes automatiques** : les photos prises au même endroit sont regroupées, et chaque étape prend le nom de la ville la plus proche. Vous pouvez renommer les étapes et le voyage.
 - **Résumé du voyage** : jours, kilomètres parcourus, étapes, photos et pays.
 - **Fuseaux horaires** : l'heure et le jour affichés sont ceux vécus sur place. Quand le téléphone note le fuseau de la prise de vue (iPhone, Android récents), le voyage est remis dans l'ordre réel, même après un vol qui traverse plusieurs fuseaux ou la ligne de changement de date ; une photo sans fuseau prend celui d'une photo voisine prise au même endroit.
-- **Photos sans lieu** : elles sont rattachées à l'étape la plus proche dans le temps. Si aucune photo n'a de lieu, l'appli explique pourquoi (WhatsApp, Messenger et les captures d'écran effacent la position).
+- **Photos sans lieu** : elles sont rattachées à l'étape la plus proche dans le temps, y compris quand on les ajoute après coup à un voyage déjà commencé. Si aucune photo n'a de lieu, l'appli explique pourquoi (WhatsApp, Messenger et les captures d'écran effacent la position).
 - **Partage** : « Télécharger le carnet » crée un seul fichier HTML contenant la carte et les photos. Il s'ouvre dans n'importe quel navigateur, sans installation.
 - **Démo incluse** : un voyage de 11 jours au Japon (Paris, Tokyo, Hakone, Kyoto, Nara, Osaka, Miyajima, Hiroshima) avec 19 photos peintes avec Codex (dossier `art/`, prompts dans `tools/art/prompts.json`). Si elles manquent, des photos dessinées prennent le relais.
+- **Ajouts successifs** : on peut ajouter des photos en plusieurs fois ; une photo déjà dans le voyage (même dossier choisi deux fois) n'est pas ajoutée en double, et les noms donnés aux étapes restent.
 - **Voyage gardé** : votre voyage (photos réduites, noms, titre) est retrouvé à la prochaine visite. Pour en commencer un autre : « Voir la démo » puis « Ajouter mes photos ».
 - **Clavier et doigt** : Espace lance ou arrête la lecture, les flèches passent à l'étape précédente ou suivante, Tab atteint chaque commande (« Ajouter mes photos » compris) ; au doigt, toucher une étape (son nom compris) la montre, et la barre de position se saisit sur 44 px de haut.
 - **Mode clair et sombre**, ordinateur et téléphone.
@@ -74,6 +75,16 @@ npm test         # tout
 ```
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR ; le contrôle « CI Kevoyage » résume les deux jobs (à rendre obligatoire dans la protection de la branche `main`). Captures dans `test-results/`.
+
+## À décider par Kevin
+
+Points relevés pendant les passes de qualité, laissés tels quels car ils changent ce que voit le voyageur ou les réglages du dépôt :
+
+- **Photos sans date EXIF** (WhatsApp, captures) : aujourd'hui classées d'après la date du fichier ; cinq options comparées dans la PR #4.
+- **CI obligatoire** : rendre le contrôle « CI Kevoyage » obligatoire dans la protection de la branche `main` (réglage GitHub).
+- **Ligne de changement de date vers l'est** (Auckland le 1er juin, puis Honolulu le 31 mai) : le résumé compte 4 jours (du 31 mai au 3 juin), mais les dates affichées vont du 1er au 3 juin ; choisir la date de départ à afficher.
+- **Retour depuis la démo** : après « Voir la démo », le voyage gardé ne revient qu'au rechargement de la page ; un bouton « Revenir à mon voyage » serait possible.
+- **Retirer une photo** : il n'existe pas de moyen de retirer une photo ajoutée par erreur (seulement recommencer un voyage).
 
 ## Performance sur téléphone
 
