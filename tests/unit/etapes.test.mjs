@@ -155,3 +155,13 @@ test('nom par défaut d\'une étape : le lieu des photos s\'il existe, le même 
   const effacé = load(ph, { [ph[0].id]: '' });
   assert.equal(effacé.stops[0].name, 'Kyoto (Gion)', 'nom effacé et gardé vide : on retombe sur le même nom par défaut');
 });
+
+test('voyage d\'un seul lieu : la vue d\'ensemble n\'est jamais plus serrée que la vue d\'une étape', () => {
+  const e = load([photo(0, 9, 48.857, 2.352), photo(0, 15, 48.858, 2.353)]);
+  assert.equal(e.stops.length, 1);
+  const all = trip.overview();
+  assert.ok(all[2] >= 7, `largeur ${all[2]}`);
+  assert.ok(all[2] >= e.stops[0].view[2], 'la fin du voyage ne zoome pas plus près que l\'étape');
+  const end = trip.stateAt(e.T);
+  assert.ok(end && end.view[2] >= 7, 'dernière image : au moins la largeur d\'une étape');
+});

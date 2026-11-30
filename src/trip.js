@@ -86,7 +86,8 @@ export function overview() {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const asp = etat.W / Math.max(1, etat.H);
   const span = Math.max(x1 - x0, (y1 - y0) * Math.min(asp, 1.6), 2);
-  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.min(900, span * 1.45)];
+  // jamais plus près qu'une étape (7) : un voyage d'un seul lieu finissait sur un gros plan de 3 unités, sans côte ni ville
+  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(7, Math.min(900, span * 1.45))];
 }
 const ease = d3.easeCubicInOut;
 export function stateAt(t) {

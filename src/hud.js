@@ -1,7 +1,7 @@
 // @ts-check
 /** Carte polaroïd, bandeau du trajet, panneau des étapes et résumé. */
 import { $, VIEWER } from './dom.js';
-import { datesLine, fmtDay, fmtHour, fmtShort, nf, statsCells } from './fmt.js';
+import { datesLine, fmtDay, fmtHour, fmtShort, nf, plural, statsCells } from './fmt.js';
 import { etat } from './state.js';
 import { draw } from './map.js';
 import { keepSoon } from './keep.js';
@@ -39,7 +39,7 @@ export function hud(st) {
       $('when').textContent = 'Départ · ' + fmtDay.format(etat.stops[0].w0);
     } else {
       legEl.textContent = ''; const em = document.createElement('em'); em.textContent = 'Fin du voyage';
-      legEl.append(em, ' · ' + summary().km + ' km, ' + etat.stops.length + ' étapes'); legEl.classList.remove('hide');
+      legEl.append(em, ' · ' + summary().km + ' km, ' + etat.stops.length + ' ' + plural(etat.stops.length, 'étape')); legEl.classList.remove('hide');
       $('when').textContent = 'Retour · ' + fmtDay.format(etat.stops[etat.stops.length - 1].w1);
     }
   }
