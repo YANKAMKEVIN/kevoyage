@@ -84,6 +84,24 @@ try {
   check(!s.demo && s.photos === 5 && s.stops[1] === 'Porto, les quais' && await page.inputValue('#title') === 'Ibérie 2026', 'après rechargement : voyage, noms et titre retrouvés');
   check(/retrouvé/.test(await page.locator('#warn').innerText()), 'message « voyage retrouvé »');
 
+  // les mêmes photos choisies une seconde fois : pas de doublons (avant : 10 photos, chacune deux fois)
+  await page.setInputFiles('#files', files);
+  await page.waitForFunction(() => /déjà dans le voyage/.test(document.getElementById('warn').textContent || ''), null, { timeout: 15000 });
+  s = await st(page);
+  check(s.photos === 5 && s.stops.length === 3, `mêmes photos ajoutées deux fois : pas de doublon (${s.photos} photos)`);
+  // une photo plus ancienne de Porto et une photo sans lieu ajoutées après coup
+  await page.setInputFiles('#files', [
+    await makePhoto(page, 'porto-matin.jpg', '#1a8', { date: '2026:06:03 09:00:00', lat: 41.141, lon: -8.611 }),
+    await makePhoto(page, 'whatsapp-madrid.jpg', '#58c', { date: '2026:06:05 21:00:00' }),
+  ]);
+  await page.waitForFunction(() => __kv.etat.photos.length === 7, null, { timeout: 15000 }).catch(() => {});
+  s = await st(page);
+  check(s.photos === 7, `photo sans lieu ajoutée à un voyage qui a des lieux : placée d'après l'heure (avant : refusée) (${s.photos} photos)`);
+  check(s.stops[1] === 'Porto, les quais', `nom d'étape gardé après l'ajout d'une photo plus ancienne de l'étape (avant : « Porto ») : « ${s.stops[1]} »`);
+  await page.evaluate(() => __kv.keep()); await page.reload(); await ready(page);
+  s = await st(page);
+  check(s.photos === 7 && s.stops[1] === 'Porto, les quais', 'après rechargement : 7 photos, nom de l\'étape retrouvé');
+
   // carnet téléchargé
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exp')]);
   const carnet = `${OUT}/carnet.html`; await dl.saveAs(carnet);

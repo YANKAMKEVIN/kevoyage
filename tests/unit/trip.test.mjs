@@ -88,3 +88,31 @@ test('voyage qui traverse le Pacifique : la ligne ne fait pas le tour du monde',
   const e = load([photo(0, 9, 35.68, 139.69), photo(1, 9, 21.31, -157.86), photo(3, 9, 37.77, -122.42)]);
   for (const L of e.legs) assert.ok(Math.abs(L.b.x - L.a.x) < 500, 'pas de saut de plus d\'un demi-monde');
 });
+
+test('nom d\'étape gardé quand une photo plus ancienne du même lieu est ajoutée (avant : nom perdu)', () => {
+  const ph = japan(), tokyo = ph[1], e = load(ph, { [tokyo.id]: 'Shibuya' });
+  assert.equal(e.stops[1].name, 'Shibuya');
+  const plusTot = photo(1, 12, 35.66, 139.70);
+  e.photos.push(plusTot); trip.estimate(); trip.build();
+  assert.equal(e.stops[1].photos[0], plusTot, 'la nouvelle photo ouvre l\'étape');
+  assert.equal(e.stops[1].name, 'Shibuya');
+  assert.equal(e.names[plusTot.id], 'Shibuya', 'le nom suit la première photo (gardé à la sauvegarde)');
+  assert.equal(e.names[tokyo.id], undefined);
+  assert.deepEqual(e.stops.map(s => s.name).filter(n => n === 'Shibuya'), ['Shibuya'], 'une seule étape porte le nom');
+});
+
+test('nom effacé exprès (vide) : reste effacé après un ajout', () => {
+  const ph = japan(), e = load(ph, { [ph[1].id]: '' });
+  e.photos.push(photo(1, 12, 35.66, 139.70)); trip.estimate(); trip.build();
+  assert.equal(e.stops[1].name, 'Tokyo');
+});
+
+test('import : photos déjà dans le voyage ou en double dans l\'import écartées, les autres gardées', () => {
+  const have = [photo(0, 9, 48.85, 2.35, { src: 'data:a' }), photo(0, 10, null, null, { src: 'data:b' })];
+  const again = [{ ...have[0], id: 900 }, { ...have[1], id: 901, lat: 0, lon: 0 }];
+  const burst = photo(0, 9, 48.85, 2.35, { src: 'data:c' }); // même seconde, autre image (rafale) : gardée
+  const twice = photo(0, 11, 48.85, 2.35, { src: 'data:d' });
+  const out = trip.withoutKnown([...again, burst, twice, { ...twice, id: 902 }], have);
+  assert.deepEqual(out.map(p => p.src), ['data:c', 'data:d']);
+  assert.deepEqual(trip.withoutKnown(have, []).length, 2, 'voyage vide : tout est gardé');
+});
