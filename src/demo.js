@@ -7,6 +7,7 @@ import { build } from './trip.js';
 import { panel } from './hud.js';
 import { setPlay } from './playback.js';
 import { showThumbs } from './thumbs.js';
+import { flushKeep } from './keep.js';
 
 /* ---------- demo ---------- */
 function rnd(seed) { let s = seed % 2147483647 || 7; return () => (s = s * 16807 % 2147483647) / 2147483647; }
@@ -144,4 +145,6 @@ export async function loadDemo() {
   etat.names = {}; etat.isDemo = true; $('title').value = 'Japon, mai 2026'; $('title').dataset.auto = ''; $('warn').hidden = true;
   build(); await showThumbs(); panel(); etat.t = 0;
 }
-$('demo').addEventListener('click', async () => { await loadDemo(); setPlay(true); });
+// un nom tapé juste avant (sauvegarde prévue 400 ms plus tard) est écrit avant de passer à la démo :
+// sinon la démo, jamais gardée, l'annulait
+$('demo').addEventListener('click', async () => { await flushKeep(); await loadDemo(); setPlay(true); });

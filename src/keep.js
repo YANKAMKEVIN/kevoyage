@@ -31,6 +31,8 @@ export function keepNow() {
   });
   return lastWrite.then(s => s === 'ok');
 }
+/** Écrit tout de suite une sauvegarde en attente (avant de quitter le voyage pour la démo). */
+export function flushKeep() { return pending ? keepNow() : Promise.resolve(true); }
 /** Sauvegarde un peu plus tard (pendant qu'on tape un nom). */
 export function keepSoon() { clearTimeout(pending); pending = setTimeout(keepNow, 400); }
 // onglet caché ou fermé pendant la frappe : on n'attend pas

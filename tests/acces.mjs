@@ -154,6 +154,14 @@ try {
     check(firstOf2 > lastOf4 && lastOf4 >= 0, `deux imports de suite : le second attend la fin du premier (${seq.join(', ')})`);
     const st = await page.evaluate(() => ({ stops: __kv.etat.stops.map(s => s.name), ids: new Set(__kv.etat.photos.map(p => p.id)).size, demo: __kv.etat.isDemo }));
     check(!st.demo && st.ids === 6 && st.stops.length === 3, `les 6 photos des deux imports forment un seul voyage (${st.stops.join(', ')})`);
+    // nom tapé puis « Voir la démo » aussitôt (avant la sauvegarde différée) : le nom est gardé
+    check(await page.evaluate(() => __kv.keepStatus()) === 'ok', 'voyage des deux imports gardé');
+    await page.fill('#stop-1', 'Porto, chez Ana');
+    await page.click('#demo');
+    await page.waitForFunction(() => __kv.etat.isDemo && __kv.etat.ready);
+    await page.reload(); await ready(page);
+    const back = await page.evaluate(() => ({ demo: __kv.etat.isDemo, stops: __kv.etat.stops.map(s => s.name) }));
+    check(!back.demo && back.stops[1] === 'Porto, chez Ana', `nom tapé juste avant « Voir la démo » : retrouvé après rechargement (${back.stops.join(', ')})`);
     check(errs.length === 0, `aucune erreur (${errs.slice(0, 2).join(' | ')})`);
     await ctx.close();
   }
