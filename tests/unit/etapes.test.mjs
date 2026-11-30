@@ -144,3 +144,14 @@ test('distances : symétrie, antipodes, ligne de changement de date', () => {
   assert.ok(Math.abs(geo.km({ lat: 0, lon: 0 }, { lat: 0, lon: 180 }) - Math.PI * 6371) < 1e-6);
   assert.ok(geo.km({ lat: 0, lon: 179.9 }, { lat: 0, lon: -179.9 }) < 25, 'de part et d\'autre de l\'antiméridien : voisins');
 });
+
+test('nom par défaut d\'une étape : le lieu des photos s\'il existe, le même à l\'écran et après rechargement', () => {
+  const ph = [photo(0, 9, 35.0, 135.77, { place: 'Kyoto (Gion)' }), photo(1, 9, 34.69, 135.5)];
+  const e = load(ph);
+  // c'est ce nom que reprend l'étape quand on efface le nom choisi (hud.js : s.name = valeur || s.auto)
+  assert.equal(e.stops[0].auto, 'Kyoto (Gion)');
+  assert.equal(e.stops[0].auto, e.stops[0].name);
+  assert.equal(e.stops[1].auto, e.stops[1].name);
+  const effacé = load(ph, { [ph[0].id]: '' });
+  assert.equal(effacé.stops[0].name, 'Kyoto (Gion)', 'nom effacé et gardé vide : on retombe sur le même nom par défaut');
+});

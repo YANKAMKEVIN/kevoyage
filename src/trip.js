@@ -25,8 +25,10 @@ export function build() {
   etat.stops.forEach((s, i) => {
     s.i = i; s.key = s.photos[0].id;
     const nc = nearest(s.lat, s.lon);
-    s.auto = nc.name; s.iso = nc.iso;
-    s.name = etat.names[s.key] || s.photos.find(p => p.place)?.place || nc.name;
+    // nom par défaut, repris quand on efface le nom de l'étape (avant : la ville la plus proche à l'écran,
+    // mais le lieu des photos après rechargement)
+    s.auto = s.photos.find(p => p.place)?.place || nc.name; s.iso = nc.iso;
+    s.name = etat.names[s.key] || s.auto;
     let [x, y] = proj([s.lon, s.lat]);
     if (px !== null) { while (x - px > 500) x -= 1000; while (px - x > 500) x += 1000; }
     s.x = x; s.y = y; px = x;
