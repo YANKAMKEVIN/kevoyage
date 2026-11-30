@@ -15,6 +15,7 @@ const PROFILES = [
   { name: 'ordinateur', ctx: { viewport: { width: 1280, height: 800 } }, touch: false },
   { name: 'iphone-se', ctx: { ...devices['iPhone SE'] }, touch: true },
   { name: 'pixel7-paysage', ctx: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 } }, touch: true },
+  { name: 'pixel7-paysage-360', ctx: { ...devices['Pixel 7 landscape'] }, touch: true },
 ];
 const only = process.env.SMOKE_ONLY;
 
@@ -98,6 +99,11 @@ try {
     await page.goto(BASE, { waitUntil: 'load' });
     await sleep(1500);
     await checkButtons(page, prof.name, 'accueil');
+    for (const sel of cfg.firstScreen || []) {
+      const out = await page.evaluate(sel => { const el = document.querySelector(sel); if (!el) return 'absent'; const r = el.getBoundingClientRect();
+        return scrollY === 0 && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth ? '' : `${Math.round(r.top)}–${Math.round(r.bottom)} px pour un écran de ${innerHeight} px`; }, sel);
+      if (out) fail(prof.name, `${sel} hors du premier écran (${out})`);
+    }
     await page.screenshot({ path: `${SHOTS}/${prof.name}-1-accueil.png` });
     for (const sel of (prof.touch ? cfg.startTouch || cfg.start : cfg.start) || []) {
       try { await act(page, prof.touch, sel); } catch (e) { fail(prof.name, `impossible d'actionner ${sel} : ${e.message.split('\n')[0]}`); }

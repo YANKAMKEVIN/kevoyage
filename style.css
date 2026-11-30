@@ -77,7 +77,7 @@ h2{font:600 15px/1.2 Inter,sans-serif;margin:0 0 8px}
 .bar i{display:block;height:100%;width:0;background:var(--sun)}
 .mark{font-size:13px;color:var(--soft)}
 .viewer .edit-only{display:none!important}
-@media(max-width:899px){html,body{height:auto}#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:min(68svh,640px);min-height:420px}#panel{border-left:0;padding:20px 16px 28px}}
+@media(max-width:899px){html,body{height:auto}#app{grid-template-columns:minmax(0,1fr);height:auto}#stage{height:min(68svh,640px);min-height:min(420px,100svh)}#panel{border-left:0;padding:20px 16px 28px}}
 @media(max-width:520px){.card{width:150px;padding:7px 7px 4px}.card .meta{font-size:13px}.ctrl{gap:8px;padding-right:8px}#title{font-size:34px}}
 /* au doigt, le curseur de position se saisit sur 44 px de haut sans agrandir la barre de commandes */
 @media(pointer:coarse){#scrub{height:44px;margin:-10px 0}}
