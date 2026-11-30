@@ -2,7 +2,7 @@
 /** Import des photos : lecture EXIF (date, lieu), miniatures, glisser-déposer. */
 import { $, VIEWER } from './dom.js';
 import { etat } from './state.js';
-import { autoTitle, build, estimate } from './trip.js';
+import { autoTitle, build, estimate, withoutKnown } from './trip.js';
 import { panel } from './hud.js';
 import { setPlay } from './playback.js';
 import { keepNow } from './keep.js';
@@ -63,16 +63,27 @@ async function readAll(files, busy) {
     $('busyb').style.width = ((i + 1) / files.length * 100) + '%';
     try { got.push(await readFile(files[i])); } catch (e) {}
   }
-  const located = got.filter(p => !p.est);
   const warn = $('warn');
-  if (!located.length) {
+  // une photo déjà dans le voyage (même dossier choisi deux fois) n'est pas ajoutée une seconde fois :
+  // avant, elle apparaissait en double et comptait deux fois dans le résumé
+  const fresh = withoutKnown(got, etat.isDemo ? [] : etat.photos);
+  const nDup = got.length - fresh.length;
+  if (got.length && !fresh.length) {
+    warn.hidden = false;
+    warn.textContent = got.length > 1 ? 'Ces ' + got.length + ' photos sont déjà dans le voyage.' : 'Cette photo est déjà dans le voyage.';
+    return;
+  }
+  // une photo sans lieu se place d'après l'heure sur une étape du voyage : refusée seulement s'il n'y a aucun lieu
+  // (avant, ajoutée après coup à un voyage qui en avait, elle était refusée)
+  const located = fresh.filter(p => !p.est);
+  if (!located.length && (etat.isDemo || !etat.photos.some(p => !p.est))) {
     busy.classList.remove('on');
     warn.hidden = false;
-    warn.textContent = 'Aucune de ces ' + got.length + ' photos ne contient de lieu. Les photos envoyées par WhatsApp, Messenger ou captures d\'écran perdent leur position : prenez les originaux depuis votre téléphone ou votre ordinateur (sur iPhone, AirDrop ou « Options › Toutes les données de la photo »).';
+    warn.textContent = (fresh.length > 1 ? 'Aucune de ces ' + fresh.length + ' photos ne contient de lieu.' : 'Cette photo ne contient pas de lieu.') + ' Les photos envoyées par WhatsApp, Messenger ou captures d\'écran perdent leur position : prenez les originaux depuis votre téléphone ou votre ordinateur (sur iPhone, AirDrop ou « Options › Toutes les données de la photo »).';
     return;
   }
   if (etat.isDemo) { etat.photos = []; etat.names = {}; etat.isDemo = false; $('title').value = ''; }
-  etat.photos.push(...got);
+  etat.photos.push(...fresh);
   estimate();
   build();
   await showThumbs();
@@ -82,6 +93,7 @@ async function readAll(files, busy) {
   const msgs = [];
   if (nE) msgs.push(nE + ' photo' + (nE > 1 ? 's' : '') + ' sans lieu, placée' + (nE > 1 ? 's' : '') + ' d\'après l\'heure de prise de vue.');
   if (nD) msgs.push(nD + ' photo' + (nD > 1 ? 's' : '') + ' sans date, classée' + (nD > 1 ? 's' : '') + ' d\'après la date du fichier.');
+  if (nDup) msgs.push(nDup + ' photo' + (nDup > 1 ? 's' : '') + ' déjà dans le voyage, ignorée' + (nDup > 1 ? 's' : '') + '.');
   warn.hidden = !msgs.length; warn.textContent = msgs.join(' ');
   panel(); etat.t = 0; setPlay(true);
   keepNow();

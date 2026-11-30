@@ -28,6 +28,7 @@ export function build() {
     // nom par défaut, repris quand on efface le nom de l'étape (avant : la ville la plus proche à l'écran,
     // mais le lieu des photos après rechargement)
     s.auto = s.photos.find(p => p.place)?.place || nc.name; s.iso = nc.iso;
+    keepName(s);
     s.name = etat.names[s.key] || s.auto;
     let [x, y] = proj([s.lon, s.lat]);
     if (px !== null) { while (x - px > 500) x -= 1000; while (px - x > 500) x += 1000; }
@@ -79,6 +80,16 @@ export function build() {
   etat.T = Math.max(t, 0.01);
   etat.seq.forEach(o => { if (o.kind === 'intro' || o.kind === 'outro') o.z = d3.interpolateZoom(o.from, o.to); if (o.kind === 'leg') o.z = d3.interpolateZoom(o.L.a.view, o.L.b.view); });
   etat.hash = null;
+}
+/** Le nom donné à une étape est rangé sous sa première photo : quand une photo plus ancienne du même lieu arrive
+ * (nouvel import), l'étape change de première photo et le nom était perdu. On le reprend depuis la photo qui le portait.
+ * @param {import('./state.js').Stop} s */
+function keepName(s) {
+  if (Object.hasOwn(etat.names, s.key)) return;
+  const from = s.photos.find(p => Object.hasOwn(etat.names, p.id));
+  if (!from) return;
+  etat.names[s.key] = etat.names[from.id];
+  delete etat.names[from.id];
 }
 export function overview() {
   if (!etat.stops.length) return [500, 420, 900];
@@ -137,4 +148,17 @@ export function estimate() {
     if (!q) continue;
     p.lat = q.lat; p.lon = q.lon;
   }
+}
+/** Photos lues qui ne sont pas déjà dans le voyage (même instant, même image), ni en double dans l'import.
+ * Le lieu n'entre pas dans la comparaison : celui d'une photo sans lieu est estimé après coup.
+ * Les images ne sont comparées qu'entre photos du même instant et de même taille : rapide même à 3000 photos.
+ * @param {import('./state.js').Photo[]} got @param {import('./state.js').Photo[]} have */
+export function withoutKnown(got, have) {
+  /** @type {Map<string, string[]>} */
+  const seen = new Map();
+  const key = (/** @type {import('./state.js').Photo} */ p) => p.t + '|' + p.src.length;
+  const known = (/** @type {import('./state.js').Photo} */ p) => { const l = seen.get(key(p)); return !!l && l.includes(p.src); };
+  const add = (/** @type {import('./state.js').Photo} */ p) => { const k = key(p), l = seen.get(k); if (l) l.push(p.src); else seen.set(k, [p.src]); };
+  have.forEach(add);
+  return got.filter(p => { if (known(p)) return false; add(p); return true; });
 }
