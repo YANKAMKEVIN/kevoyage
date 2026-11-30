@@ -18,7 +18,7 @@
     <div class="ctrl">
       <button class="pb" id="play" aria-label="Lecture"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path id="pico" fill="currentColor" d="M5 3l12 7-12 7z"/></svg></button>
       <div class="tl"><span id="when">Prêt</span><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position dans le voyage"></div>
-      <button class="sp" id="speed" aria-label="Vitesse">×1</button>
+      <button class="sp" id="speed" aria-label="Vitesse ×1">×1</button>
     </div>
     <div class="veil" id="drop"><div><b>Déposez vos photos</b>La carte se dessine toute seule</div></div>
     <div class="veil" id="busy"><div><b id="busyt">Lecture des photos</b><span id="busyn"></span><div class="bar"><i id="busyb"></i></div></div></div>
@@ -33,7 +33,7 @@
       <div id="dates"></div>
     </div>
     <div class="acts edit-only">
-      <label class="btn main" for="files"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ajouter mes photos</label>
+      <button class="btn main" id="add" type="button"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ajouter mes photos</button>
       <input id="files" type="file" accept="image/*,.heic,.heif" multiple hidden>
       <button class="btn" id="demo">Voir la démo</button>
       <button class="btn" id="exp" hidden>Télécharger le carnet</button>

@@ -5,21 +5,15 @@
 // -> photos sans aucun lieu : explication. Puis la démo au doigt sur iPhone SE.
 // Lancer : npm run partie
 import { chromium, devices } from 'playwright';
-import { spawn } from 'node:child_process';
-import { createServer, connect } from 'node:net';
+import { startServer } from './serveur.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { withExif } from './exif.mjs';
 
-const PORT = await new Promise(res => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
-const URL = `http://127.0.0.1:${PORT}/index.html`;
+const server = await startServer();
+const URL = server.url;
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 mkdirSync(OUT, { recursive: true });
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-for (let i = 0; i < 100; i++) {
-  const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-  if (ok) break; await sleep(100);
-}
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 const ready = page => page.waitForFunction(() => window.__kv && __kv.etat.ready, null, { timeout: 20000 });
@@ -102,7 +96,11 @@ try {
   await viewer.goto('file://' + process.cwd() + '/' + carnet); await ready(viewer); await sleep(1500);
   const vs = await st(viewer);
   check(vs.stops.length === 3 && vs.stops[1] === 'Porto, les quais' && vs.playing, 'le carnet s\'ouvre seul, hors ligne, et rejoue le voyage');
-  check(await viewer.evaluate(() => document.body.classList.contains('viewer') && document.getElementById('title').readOnly && !document.getElementById('demo').checkVisibility() && !document.getElementById('files').labels[0].checkVisibility()), 'carnet en lecture seule, sans boutons d\'édition');
+  check(await viewer.evaluate(() => document.body.classList.contains('viewer') && document.getElementById('title').readOnly && !document.getElementById('demo').checkVisibility() && !document.getElementById('add').checkVisibility()), 'carnet en lecture seule, sans boutons d\'édition');
+  // dans le carnet, le nom de l'étape (en lecture seule) occupe presque toute la ligne : le toucher montre l'étape
+  await viewer.evaluate(() => { if (__kv.etat.playing) document.getElementById('play').click(); });
+  await viewer.click('#stop-2');
+  check(await viewer.evaluate(() => !document.getElementById('card').classList.contains('hide') && document.getElementById('cimg').alt === __kv.etat.stops[2].name), 'carnet : un clic sur le nom de l\'étape 3 montre son polaroïd');
   await viewer.screenshot({ path: `${OUT}/partie-carnet.png` });
   check(verr.length === 0, `carnet sans erreur (${verr.slice(0, 2).join(' | ')})`);
   await viewer.close();
@@ -149,7 +147,7 @@ try {
   await tctx.close();
 } finally {
   await browser.close();
-  server.kill();
+  await server.close();
 }
 if (fails.length) { console.error(`\n${fails.length} échec(s)`); process.exit(1); }
 console.log('\nParcours complet : tout est bon.');

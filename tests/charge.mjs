@@ -3,8 +3,7 @@
 // et la fluidité, et échoue au-delà de seuils larges (garde-fou contre les régressions, pas un banc d'essai).
 // Lancer : npm run charge   (CHARGE_N=1000 pour un autre nombre de photos)
 import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
-import { connect } from 'node:net';
+import { startServer } from './serveur.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withExif } from './exif.mjs';
@@ -13,17 +12,12 @@ const N = Number(process.env.CHARGE_N) || 3000;
 // seuils larges (la machine de CI est partagée) ; mesuré sur 4 cœurs : ~12 ms par photo à l'import,
 // ~14 ms pour garder un renommage avec 3000 photos (la version 1.2 réécrivait tout : ~125 ms pour 1500 photos)
 const LIMITS = { importMsPerPhoto: 120, heapMb: 400, saveMs: 20000, renameMs: 500, reloadS: 90, fps: 5 };
-const PORT = 5200 + Math.floor(Math.random() * 800);
-const URL = `http://127.0.0.1:${PORT}/index.html`;
+const server = await startServer();
+const URL = server.url;
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 const DIR = join(OUT, 'charge-photos');
 rmSync(DIR, { recursive: true, force: true }); mkdirSync(DIR, { recursive: true });
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-for (let i = 0; i < 100; i++) {
-  const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-  if (ok) break; await sleep(100);
-}
 const fails = [], mesures = {};
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 const ready = page => page.waitForFunction(() => window.__kv && __kv.etat.ready, null, { timeout: 120000 });
@@ -135,7 +129,7 @@ try {
   console.log('      mesures : ' + JSON.stringify(Object.fromEntries(Object.entries(mesures).map(([k, v]) => [k, Math.round(v * 10) / 10]))));
 } finally {
   await browser.close();
-  server.kill();
+  await server.close();
   rmSync(DIR, { recursive: true, force: true });
 }
 if (fails.length) { console.error(`\n${fails.length} échec(s)`); process.exit(1); }

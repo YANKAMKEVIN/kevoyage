@@ -25,8 +25,10 @@ export function build() {
   etat.stops.forEach((s, i) => {
     s.i = i; s.key = s.photos[0].id;
     const nc = nearest(s.lat, s.lon);
-    s.auto = nc.name; s.iso = nc.iso;
-    s.name = etat.names[s.key] || s.photos.find(p => p.place)?.place || nc.name;
+    // nom par défaut, repris quand on efface le nom de l'étape (avant : la ville la plus proche à l'écran,
+    // mais le lieu des photos après rechargement)
+    s.auto = s.photos.find(p => p.place)?.place || nc.name; s.iso = nc.iso;
+    s.name = etat.names[s.key] || s.auto;
     let [x, y] = proj([s.lon, s.lat]);
     if (px !== null) { while (x - px > 500) x -= 1000; while (px - x > 500) x += 1000; }
     s.x = x; s.y = y; px = x;
@@ -84,7 +86,8 @@ export function overview() {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const asp = etat.W / Math.max(1, etat.H);
   const span = Math.max(x1 - x0, (y1 - y0) * Math.min(asp, 1.6), 2);
-  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.min(900, span * 1.45)];
+  // jamais plus près qu'une étape (7) : un voyage d'un seul lieu finissait sur un gros plan de 3 unités, sans côte ni ville
+  return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(7, Math.min(900, span * 1.45))];
 }
 const ease = d3.easeCubicInOut;
 export function stateAt(t) {

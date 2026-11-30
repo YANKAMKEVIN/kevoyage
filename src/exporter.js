@@ -10,8 +10,12 @@ import { carnetFileName, carnetHtml } from './carnet.js';
 if (!VIEWER) $('exp').hidden = false;
 const W = /** @type {any} */ (window);
 if (!VIEWER && W.claude && W.claude.use) W.claude.use('downloads').then(d => { etat.downloads = d; }).catch(() => {});
+// libellé fixé une fois : relu au clic, il gardait « Carnet téléchargé » quand on cliquait deux fois de suite
+const LABEL = $('exp').textContent;
+let resetTimer = 0;
 $('exp').addEventListener('click', async () => {
-  const b = $('exp'), label = b.textContent;
+  const b = $('exp'), label = LABEL;
+  clearTimeout(resetTimer);
   b.textContent = 'Préparation…'; b.disabled = true;
   try {
     const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.text(); });
@@ -28,5 +32,5 @@ $('exp').addEventListener('click', async () => {
     b.textContent = e && e.code === 'declined' ? label : 'Téléchargement impossible ici';
   }
   b.disabled = false;
-  setTimeout(() => { b.textContent = label; }, 3000);
+  resetTimer = window.setTimeout(() => { b.textContent = label; }, 3000);
 });

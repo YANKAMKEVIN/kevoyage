@@ -1,7 +1,7 @@
 // @ts-check
 /** Carte polaroïd, bandeau du trajet, panneau des étapes et résumé. */
 import { $, VIEWER } from './dom.js';
-import { fmtDay, fmtHour, fmtShort, nf } from './fmt.js';
+import { datesLine, fmtDay, fmtHour, fmtShort, nf, plural, statsCells } from './fmt.js';
 import { etat } from './state.js';
 import { draw } from './map.js';
 import { keepSoon } from './keep.js';
@@ -39,7 +39,7 @@ export function hud(st) {
       $('when').textContent = 'Départ · ' + fmtDay.format(etat.stops[0].w0);
     } else {
       legEl.textContent = ''; const em = document.createElement('em'); em.textContent = 'Fin du voyage';
-      legEl.append(em, ' · ' + summary().km + ' km, ' + etat.stops.length + ' étapes'); legEl.classList.remove('hide');
+      legEl.append(em, ' · ' + summary().km + ' km, ' + etat.stops.length + ' ' + plural(etat.stops.length, 'étape')); legEl.classList.remove('hide');
       $('when').textContent = 'Retour · ' + fmtDay.format(etat.stops[etat.stops.length - 1].w1);
     }
   }
@@ -55,8 +55,8 @@ export function panel() {
   fitTitle();
   const sm = summary();
   const d0 = etat.stops[0], d1 = etat.stops[etat.stops.length - 1];
-  $('dates').textContent = d0 ? 'Du ' + fmtDay.format(d0.w0) + ' au ' + fmtDay.format(d1.w1) + ' ' + new Date(d1.w1).getUTCFullYear() : '';
-  const stats = [[sm.days, sm.days > 1 ? 'jours' : 'jour'], [sm.km, 'km parcourus'], [etat.stops.length, 'étapes'], [etat.photos.length, 'photos'], [sm.isos.length || 1, sm.isos.length > 1 ? 'pays' : 'pays']];
+  $('dates').textContent = d0 ? datesLine(d0.w0, d1.w1) : '';
+  const stats = statsCells(sm, etat.stops.length, etat.photos.length);
   $('stats').innerHTML = stats.map(s => '<div><b></b><span></span></div>').join('');
   [...$('stats').children].forEach((el, i) => { el.firstChild.textContent = stats[i][0]; el.lastChild.textContent = stats[i][1]; });
   const ol = $('stops'); ol.textContent = '';
@@ -67,13 +67,18 @@ export function panel() {
     const box = document.createElement('div');
     const inp = document.createElement('input'); inp.value = s.name; inp.setAttribute('aria-label', 'Nom de l\'étape ' + (i + 1)); inp.readOnly = VIEWER; inp.id = 'stop-' + i;
     inp.addEventListener('input', () => { s.name = inp.value || s.auto; etat.names[s.key] = inp.value; etat.hash = null; draw(); keepSoon(); });
-    inp.addEventListener('click', e => e.stopPropagation());
     const sm2 = document.createElement('small');
     const same = wallDay(s.w0) === wallDay(s.w1);
     sm2.textContent = (same ? fmtShort.format(s.w0) : fmtShort.format(s.w0) + ' – ' + fmtShort.format(s.w1)) + ' · ' + s.photos.length + ' photo' + (s.photos.length > 1 ? 's' : '');
     box.append(inp, sm2); li.append(n, im, box);
     const go = () => { const o = etat.seq.find(q => q.kind === 'stay' && q.s === s); if (!o) return; etat.t = o.t0 + 0.01; etat.hash = null; draw(); };
     li.addEventListener('click', go);
+    // le nom occupe presque toute la ligne : le toucher montre aussi l'étape (avant, rien ne se passait,
+    // et dans le carnet en lecture seule l'étape ne s'ouvrait qu'en visant le numéro ou la vignette) ;
+    // un clic dans un nom déjà en cours de saisie ne fait que placer le curseur
+    let editing = false;
+    inp.addEventListener('pointerdown', () => { editing = document.activeElement === inp; });
+    inp.addEventListener('click', e => { e.stopPropagation(); if (!editing) go(); editing = false; });
     li.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === li) go(); });
     ol.append(li);
   });
