@@ -67,13 +67,18 @@ export function panel() {
     const box = document.createElement('div');
     const inp = document.createElement('input'); inp.value = s.name; inp.setAttribute('aria-label', 'Nom de l\'étape ' + (i + 1)); inp.readOnly = VIEWER; inp.id = 'stop-' + i;
     inp.addEventListener('input', () => { s.name = inp.value || s.auto; etat.names[s.key] = inp.value; etat.hash = null; draw(); keepSoon(); });
-    inp.addEventListener('click', e => e.stopPropagation());
     const sm2 = document.createElement('small');
     const same = wallDay(s.w0) === wallDay(s.w1);
     sm2.textContent = (same ? fmtShort.format(s.w0) : fmtShort.format(s.w0) + ' – ' + fmtShort.format(s.w1)) + ' · ' + s.photos.length + ' photo' + (s.photos.length > 1 ? 's' : '');
     box.append(inp, sm2); li.append(n, im, box);
     const go = () => { const o = etat.seq.find(q => q.kind === 'stay' && q.s === s); if (!o) return; etat.t = o.t0 + 0.01; etat.hash = null; draw(); };
     li.addEventListener('click', go);
+    // le nom occupe presque toute la ligne : le toucher montre aussi l'étape (avant, rien ne se passait,
+    // et dans le carnet en lecture seule l'étape ne s'ouvrait qu'en visant le numéro ou la vignette) ;
+    // un clic dans un nom déjà en cours de saisie ne fait que placer le curseur
+    let editing = false;
+    inp.addEventListener('pointerdown', () => { editing = document.activeElement === inp; });
+    inp.addEventListener('click', e => { e.stopPropagation(); if (!editing) go(); editing = false; });
     li.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === li) go(); });
     ol.append(li);
   });

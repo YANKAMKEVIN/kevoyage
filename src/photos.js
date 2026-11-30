@@ -38,10 +38,25 @@ async function bitmapJpeg(blob) {
   const b = await createImageBitmap(blob);
   try { return scaleToJpeg(b, b.width, b.height); } finally { b.close && b.close(); }
 }
-export async function ingest(list) {
-  const files = [...list].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+/** Imports en file : des photos déposées pendant un import attendent la fin du précédent
+ * (avant, le voile « Lecture des photos » disparaissait et la lecture repartait pendant le second import). */
+let queue = Promise.resolve();
+/** @param {Iterable<File>|ArrayLike<File>} list */
+export function ingest(list) {
+  const files = [...(/** @type {any} */ (list))];
+  const run = queue.then(() => ingestNow(files));
+  queue = run.catch(() => {});
+  return run;
+}
+/** @param {File[]} all */
+async function ingestNow(all) {
+  const files = all.filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
   if (!files.length) return;
   const busy = $('busy'); busy.classList.add('on'); setPlay(false);
+  try { await readAll(files, busy); } finally { busy.classList.remove('on'); }
+}
+/** @param {File[]} files @param {HTMLElement} busy */
+async function readAll(files, busy) {
   const got = [];
   for (let i = 0; i < files.length; i++) {
     $('busyn').textContent = (i + 1) + ' sur ' + files.length;
@@ -71,6 +86,8 @@ export async function ingest(list) {
   panel(); etat.t = 0; setPlay(true);
   keepNow();
 }
+// un vrai bouton (le champ fichier est caché) : atteignable au clavier, Entrée et Espace l'ouvrent
+$('add').addEventListener('click', () => $('files').click());
 $('files').addEventListener('change', e => { ingest(e.target.files); e.target.value = ''; });
 if (!VIEWER) {
   window.addEventListener('dragenter', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { etat.dragN++; $('drop').classList.add('on'); } });
