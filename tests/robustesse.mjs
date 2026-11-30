@@ -3,22 +3,15 @@
 // stockage plein, base de la version 1.2 (montée de schéma), 300 photos (réduction, mémoire, fluidité, rechargement), carnet ouvert sur téléphone.
 // Lancer : npm run robustesse
 import { chromium, devices } from 'playwright';
-import { spawn } from 'node:child_process';
-import { connect } from 'node:net';
+import { startServer } from './serveur.mjs';
 import { mkdirSync } from 'node:fs';
 import { withExif } from './exif.mjs';
 
-// port pris au hasard entre 5200 et 5999 (plusieurs projets testés en même temps sur la machine)
-const PORT = 5200 + Math.floor(Math.random() * 800);
-const URL = `http://127.0.0.1:${PORT}/index.html`;
+const server = await startServer();
+const URL = server.url;
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 mkdirSync(OUT, { recursive: true });
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-for (let i = 0; i < 100; i++) {
-  const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-  if (ok) break; await sleep(100);
-}
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 const ready = page => page.waitForFunction(() => window.__kv && __kv.etat.ready, null, { timeout: 30000 });
@@ -210,7 +203,7 @@ try {
   }
 } finally {
   await browser.close();
-  server.kill();
+  await server.close();
 }
 if (fails.length) { console.error(`\n${fails.length} échec(s)`); process.exit(1); }
 console.log('\nRobustesse et performance : tout est bon.');
